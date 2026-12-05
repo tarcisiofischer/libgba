@@ -156,6 +156,11 @@ struct OAM_attr {
     attr2 &= ~(0b1111 << 12);
     attr2 |= (p & 0b1111) << 12;
   }
+
+  inline void set_priority(u16_t p) volatile {
+    attr2 &= ~(0b11 << 10);
+    attr2 |= (p & 0b11) << 10;
+  }
 };
 
 struct _VRAM_t {
