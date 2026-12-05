@@ -366,12 +366,16 @@ struct Sound {
   }
 
   void _stop_current_tone() {
-    *SOUND1CNT_L = 0;
-    *SOUND1CNT_H = 0b0000'0000'0000'0000;
-    *SOUND1CNT_X = 0b1000'0000'0000'0000;
+    if (this->_song_ch1) {
+      *SOUND1CNT_L = 0;
+      *SOUND1CNT_H = 0b0000'0000'0000'0000;
+      *SOUND1CNT_X = 0b1000'0000'0000'0000;
+    }
 
-    *SOUND2CNT_L = 0b0000'0000'0000'0000;
-    *SOUND2CNT_H = 0b1000'0000'0000'0000;
+    if (this->_song_ch2) {
+      *SOUND2CNT_L = 0b0000'0000'0000'0000;
+      *SOUND2CNT_H = 0b1000'0000'0000'0000;
+    }
   }
 
   void pause() {
