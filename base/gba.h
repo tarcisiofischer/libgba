@@ -90,6 +90,12 @@ struct OAM_attr {
     _64x64 = 3
   };
 
+  enum class ObjectShape {
+    Square     = 0,
+    Horizontal = 1,
+    Vertical   = 2
+  };
+
   static u16_t next_available_id() {
     for (u16_t i = 0; i < 128; ++i) {
       if (OAM_attr::get_obj(i)->get_sprite_id() == 0) {
@@ -124,6 +130,11 @@ struct OAM_attr {
   inline void set_size(ObjectSize size) volatile {
     attr1 &= ~(0b11 << 14);
     attr1 |= (static_cast<u16_t>(size) << 14);
+  }
+
+  inline void set_shape(ObjectShape shape) volatile {
+    attr0 &= ~(0b11 << 14);
+    attr0 |= (static_cast<u16_t>(shape) << 14);
   }
 
   inline void hide() volatile {
