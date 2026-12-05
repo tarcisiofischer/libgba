@@ -131,12 +131,12 @@ struct OAM_attr {
   }
 
   inline void set_sprite(u16_t sprite_id) volatile {
-    attr2 &= ~0x1ff;
-    attr2 |= (sprite_id & 0x1ff);
+    attr2 &= ~0x3ff;
+    attr2 |= (sprite_id & 0x3ff);
   }
 
   inline u16_t get_sprite_id() volatile {
-    return attr2 & 0x1ff;
+    return attr2 & 0x3ff;
   }
 
   inline void set_hflip(bool v) volatile {
