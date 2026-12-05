@@ -266,6 +266,7 @@ struct Sound {
     // Setup. Note: SOUNDCNT_X _must_ be initialized first, or else the other
     // configs will be ignored.
     *SOUNDCNT_X = (0b1 << 7); // Master enable
+    *SOUNDCNT_H = (0b10 << 0); // Master volume 100%
     *SOUNDCNT_L =
       (0b111  <<  0)  | // Master sound volume RIGHT
       (0b111  <<  4)  | // Master sound volume LEFT
