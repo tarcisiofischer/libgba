@@ -251,6 +251,7 @@ struct Sound {
     : _song_ch1(song)
     , _song_size(song_size)
     , _tempo(tempo)
+    , _beat(false)
   {}
 
   Sound(u16_t* song_ch1, u16_t* song_ch2, u16_t song_size, u16_t tempo = 8)
@@ -258,6 +259,7 @@ struct Sound {
     , _song_ch2(song_ch2)
     , _song_size(song_size)
     , _tempo(tempo)
+    , _beat(false)
   {}
 
   static void init() {
@@ -267,21 +269,21 @@ struct Sound {
     *SOUNDCNT_L =
       (0b111  <<  0)  | // Master sound volume RIGHT
       (0b111  <<  4)  | // Master sound volume LEFT
-      (0b0011 <<  8) | // Sound channels enable RIGHT
-      (0b0011 << 12)  // Sound channels enable LEFT
+      (0b1011 <<  8) | // Sound channels enable RIGHT
+      (0b1011 << 12)  // Sound channels enable LEFT
     ;
   }
 
   static constexpr u16_t TypeA = 
-    (0b100000 <<  0) | // Sound length; units of (64-n)/256s  (0-63)
-    (0b00     <<  6) | // Wave pattern duty (2 = 50% = normal)
-    (0b111    <<  8) | // Envelope Step-Time; units of n/64s
-    (0b1      << 11)   // Envelope Direction
+    (0b000000 <<  0) | // Sound length; units of (64-n)/256s  (0-63)
+    (0b10     <<  6) | // Wave pattern duty (2 = 50% = normal)
+    (0b000    <<  8) | // Envelope Step-Time; units of n/64s
+    (0b0      << 11)   // Envelope Direction
   ;
   static constexpr u16_t TypeB = 
     (0b001000 <<  0) | // Sound length; units of (64-n)/256s  (0-63)
-    (0b11     <<  6) | // Wave pattern duty
-    (0b110    <<  8) | // Envelope Step-Time; units of n/64s
+    (0b10     <<  6) | // Wave pattern duty
+    (0b001    <<  8) | // Envelope Step-Time; units of n/64s
     (0b1      << 11)   // Envelope Direction
   ;
   static constexpr u16_t TypeC = 
@@ -292,7 +294,7 @@ struct Sound {
   ;
   static constexpr u16_t TypeD = 
     (0b000000 <<  0) | // Sound length; units of (64-n)/256s  (0-63)
-    (0b00     <<  6) | // Wave pattern duty (2 = 50% = normal)
+    (0b01     <<  6) | // Wave pattern duty (2 = 50% = normal)
     (0b001    <<  8) | // Envelope Step-Time; units of n/64s
     (0b0      << 11)   // Envelope Direction
   ;
@@ -300,6 +302,7 @@ struct Sound {
   void config_ch2_type(u16_t type) { this->_ch2_type = type; }
   void config_ch1_volume(u16_t volume) { this->_ch1_volume = volume & 0b1111; }
   void config_ch2_volume(u16_t volume) { this->_ch2_volume = volume & 0b1111; }
+  void set_beat(bool v) { this->_beat = v; }
 
   void update() {
     if (this->_is_paused) {
@@ -312,7 +315,34 @@ struct Sound {
     }
     this->_frame_counter = 0;
 
-    if (this->_song_ch1[this->_song_pos] != _) {
+    if (this->_beat) {
+      if (this->_b == 0) {
+        *SOUND4CNT_L =    
+          (0b001  << 8) | 
+          (0b0    << 11) |
+          (0b1111 << 12)  
+        ;                 
+        *SOUND4CNT_H =    
+          (0b110 << 0) |  
+          (0b0101 << 4) | 
+          (0b1 << 15)     
+        ; 
+	this->_b = 1;
+      } else {
+	this->_b = 0;
+        *SOUND4CNT_L =    
+          (0b001  << 8) | 
+          (0b0    << 11) |
+          (0b1111 << 12)  
+        ;                 
+        *SOUND4CNT_H =    
+          (0b000 << 0) |  
+          (0b0000 << 4) | 
+          (0b1 << 15)     
+        ;                 
+      }
+    }
+    if (this->_song_ch1 && this->_song_ch1[this->_song_pos] != _) {
       *SOUND1CNT_H = this->_ch1_type | (this->_ch1_volume << 12);
       *SOUND1CNT_X = 0b1000'0000'0000'0000 | this->_song_ch1[this->_song_pos];
     }
@@ -333,17 +363,27 @@ struct Sound {
     this->_stop_on_finish = v;
   }
 
+  void _stop_current_tone() {
+    *SOUND1CNT_H = 0b0000'0000'0000'0000;
+    *SOUND1CNT_X = 0b1000'0000'0000'0000;
+
+    *SOUND2CNT_L = 0b0000'0000'0000'0000;
+    *SOUND2CNT_H = 0b1000'0000'0000'0000;
+  }
+
   void pause() {
     this->_is_paused = true;
+    this->_stop_current_tone();
   }
 
   void reset() {
     this->_song_pos = 0;
+    this->_stop_current_tone();
   }
 
   void stop() {
     this->_is_paused = true;
-    this->_song_pos = 0;
+    this->reset();
   }
 
   bool is_paused() { return this->_is_paused; }
@@ -365,6 +405,8 @@ private:
   u16_t _ch1_volume = 0b1111;
   u16_t _ch2_volume = 0b1000;
   bool _stop_on_finish = false;
+  bool _beat = false;
+  u16_t _b = 0;
 };
 
 // Effects

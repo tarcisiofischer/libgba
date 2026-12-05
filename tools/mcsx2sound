@@ -57,15 +57,15 @@ def extract_pitch(note_node):
 def extract_duration(duration_node):
     n = duration_node
     if n.text == 'whole':
-        return 16
+        return 32
     elif n.text == 'half':
-        return 8
+        return 16
     elif n.text == 'quarter':
-        return 4
+        return 8
     elif n.text == 'eighth':
-        return 2
+        return 4
     elif n.text == '16th':
-        return 1
+        return 2
     elif n.text == '32nd':
         # TODO: Better timing handling and fix this. It should be faster
         return 1
@@ -98,6 +98,9 @@ def extract_measure(voice_node):
                 dur = int(dur * 1.5)
 
             # TODO: libgba doesn't support multiple notes, so get the highest pitch from the chord
+            if not pitch_list:
+                # Odd that it arrived here without any, but meh
+                continue
             pitch = max(pitch_list)
             note = pitch_to_note(pitch)
 
