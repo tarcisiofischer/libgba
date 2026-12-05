@@ -126,6 +126,14 @@ struct OAM_attr {
     attr1 |= (static_cast<u16_t>(size) << 14);
   }
 
+  inline void hide() volatile {
+    attr0 = (attr0 & ~(0b11 << 8)) | (0b10 << 8);
+  }
+
+  inline void show() volatile {
+    attr0 &= ~(0b11 << 8);
+  }
+
   static constexpr u16_t step16x16(u16_t sprite_id) {
     return 4 * sprite_id;
   }
