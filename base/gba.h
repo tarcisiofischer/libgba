@@ -343,6 +343,7 @@ struct Sound {
       }
     }
     if (this->_song_ch1 && this->_song_ch1[this->_song_pos] != _) {
+      *SOUND1CNT_L = 0;
       *SOUND1CNT_H = this->_ch1_type | (this->_ch1_volume << 12);
       *SOUND1CNT_X = 0b1000'0000'0000'0000 | this->_song_ch1[this->_song_pos];
     }
@@ -364,6 +365,7 @@ struct Sound {
   }
 
   void _stop_current_tone() {
+    *SOUND1CNT_L = 0;
     *SOUND1CNT_H = 0b0000'0000'0000'0000;
     *SOUND1CNT_X = 0b1000'0000'0000'0000;
 
