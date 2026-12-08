@@ -113,13 +113,17 @@ def extract_measure(voice_node):
     return measure
 
 
-def process_mscx(f, output_path):
-    with zipfile.ZipFile(f, 'r') as archive:
-        mscx_filename = [f for f in archive.namelist() if f.endswith('.mscx')][0]
+def load_score_root(f):
+    if zipfile.is_zipfile(f):
+        with zipfile.ZipFile(f, 'r') as archive:
+            mscx_filename = [name for name in archive.namelist() if name.endswith('.mscx')][0]
+            with archive.open(mscx_filename) as xml_file:
+                return ET.parse(xml_file).getroot()
+    return ET.parse(f).getroot()
 
-        with archive.open(mscx_filename) as xml_file:
-            tree = ET.parse(xml_file)
-            root = tree.getroot()
+
+def process_mscx(f, output_path):
+    root = load_score_root(f)
     version = root.get('version')
 
     score = find_score(root)
