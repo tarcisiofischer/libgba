@@ -30,7 +30,7 @@ def find_score(e):
 
 def pitch_to_note(pitch):
     NOTES = ["C", "Cs", "D", "Ds", "E", "F", "Fs", "G", "Gs", "A", "As", "B"]
-    octave = (pitch // 12) - 2
+    octave = (pitch // 12) - 1
     note = NOTES[pitch % 12]
     return f"{note}{octave}"
 
