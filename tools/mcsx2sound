@@ -113,7 +113,7 @@ def extract_measure(voice_node):
     return measure
 
 
-def process_mscx(f):
+def process_mscx(f, output_path):
     with zipfile.ZipFile(f, 'r') as archive:
         mscx_filename = [f for f in archive.namelist() if f.endswith('.mscx')][0]
 
@@ -145,11 +145,16 @@ def process_mscx(f):
             break
         else:
             continue
-    print("u16_t song[] = {")
-    for note, dur in music:
-        print(f'{note},', end='')
-        print('_,' * (dur - 1), end='')
-    print("};")
+    lines = ["u16_t song[] = {"]
+    body = "".join(f"{note}," + "_," * (dur - 1) for note, dur in music)
+    lines.append(body)
+    lines.append("};")
+    output_text = "\n".join(lines) + "\n"
+    if output_path == "-":
+        print(output_text, end="")
+    else:
+        with open(output_path, "w", encoding="utf-8") as out:
+            out.write(output_text)
 
 
 if __name__ == "__main__":
@@ -158,5 +163,5 @@ if __name__ == "__main__":
     parser.add_argument("output")
     args = parser.parse_args()
 
-    process_mscx(args.input)
+    process_mscx(args.input, args.output)
 
