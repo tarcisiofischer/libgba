@@ -113,6 +113,19 @@ def extract_measure(voice_node):
     return measure
 
 
+def format_song_array(name, tokens):
+    body = "".join(f"{t}," for t in tokens)
+    return f"u16_t {name}[] = {{\n{body}\n}};"
+
+
+def expand_tokens(staff_track):
+    tokens = []
+    for note, dur in staff_track:
+        tokens.append(note)
+        tokens.extend(["_"] * (dur - 1))
+    return tokens
+
+
 def load_score_root(f):
     if zipfile.is_zipfile(f):
         with zipfile.ZipFile(f, 'r') as archive:
@@ -127,7 +140,7 @@ def process_mscx(f, output_path):
     version = root.get('version')
 
     score = find_score(root)
-    music = []
+    staff_tracks = []
     for e in score:
         if e.tag == 'Division':
             # TODO: Properly handle time
@@ -136,24 +149,39 @@ def process_mscx(f, output_path):
             # TODO: Check if we need this
             continue
         elif e.tag == 'Staff':
+            staff_track = []
             for c in e:
                 if c.tag == 'Measure':
                     if version == '2.06':
                         # Apparently the voice was optional in 2.06
                         vn = c
                     else:
-                        vn = next((cc for cc in c if cc.tag == 'voice'))
-                    music.extend(extract_measure(vn))
+                        vn = next((cc for cc in c if cc.tag == 'voice'), None)
+                    if vn is not None:
+                        staff_track.extend(extract_measure(vn))
+            staff_tracks.append(expand_tokens(staff_track))
 
-            # Ignore other Staffs
-            break
-        else:
-            continue
-    lines = ["u16_t song[] = {"]
-    body = "".join(f"{note}," + "_," * (dur - 1) for note, dur in music)
-    lines.append(body)
-    lines.append("};")
-    output_text = "\n".join(lines) + "\n"
+    assert staff_tracks, "Could not find any Staff in Score"
+    assert len(staff_tracks) <= 2, (
+        f"Unsupported number of voices/staffs: {len(staff_tracks)} (max 2)"
+    )
+
+    # Make sure all tracks have the same size in the output.
+    max_len = max(len(track) for track in staff_tracks)
+    for track in staff_tracks:
+        if len(track) < max_len:
+            track.extend(["_"] * (max_len - len(track)))
+
+    if len(staff_tracks) == 1:
+        # Backward compatibility: single-voice songs generated a single song, not song_chN.
+        output_text = format_song_array("song", staff_tracks[0]) + "\n"
+    else:
+        arrays = [
+            format_song_array(f"song_ch{idx + 1}", track)
+            for idx, track in enumerate(staff_tracks)
+        ]
+        output_text = "\n\n".join(arrays) + "\n"
+
     if output_path == "-":
         print(output_text, end="")
     else:
